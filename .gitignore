@@ -1,0 +1,44 @@
+# Host/kernel build trees and generated intermediates
+/out/
+/build-mushipad/
+/kernel/
+/kernel-*/
+__pycache__/
+*.o
+*.a
+*.mod
+*.mod.c
+*.cmd
+*.tmp
+*.log.tmp
+
+# Compiled kernel modules and images
+*.ko
+*.dtb
+*.dtbo
+*.img
+*.ext4
+*.squashfs
+*.cpio.gz
+*.tar
+*.tar.gz
+*.tar.xz
+*.deb
+/board/mushipad-pro/artifacts/
+/board/mushipad-pro/kernel/Image-*
+/board/mushipad-pro/kernel/modules-*/
+
+# Full Debian rootfs staging / upstream base tarball / backup images
+/board/mushipad-pro/debian/rootfs/
+/board/mushipad-pro/debian/rootfs-*/
+/board/mushipad-pro/debian/rootfs*.ext4*
+/board/mushipad-pro/debian/rootfs*.squashfs*
+/board/mushipad-pro/debian/rootfs*.tar*
+/board/mushipad-pro/debian/upstream/
+
+# Prebuilt adb-usb package extracts (docs/scripts stay)
+/board/mushipad-pro/debian/adb-usb/packages/*.deb
+/board/mushipad-pro/debian/adb-usb/rootfs/
+
+# Large/log binary dumps
+/board/mushipad-pro/logs/*.bin

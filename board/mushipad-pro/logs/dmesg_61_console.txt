@@ -1,0 +1,186 @@
+dmesg
+[    4.523984] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
+[    4.524033] Linux version 6.1.118-rt36 (igni@hf-d-l-001857b) (aarch64-none-linux-gnu-gcc (GNU Toolchain for the A-profile Architecture 10.3-2021.07 (arm-10.29)) 10.3.1 20210621, GNU ld (GNU Toolchain for the A-profile Architecture 10.3-2021.07 (arm-10.29)) 2.36.1.20210621) #183 SMP PREEMPT_RT Mon Dec 21 13:30:01 CST 2026
+[    4.528610] Machine model: MushiPad Pro (RK3399)
+[    4.543319] earlycon: uart8250 at MMIO32 0x00000000ff1a0000 (options '')
+[    4.543376] printk: bootconsole [uart8250] enabled
+[    4.543602] [Firmware Bug]: Kernel image misaligned at boot, please fix your bootloader!
+[    4.699816] Zone ranges:
+[    4.699834]   DMA      [mem 0x0000000000200000-0x00000000f7ffffff]
+[    4.699859]   DMA32    empty
+[    4.699864]   Normal   empty
+[    4.699870] Movable zone start for each node
+[    4.699873] Early memory node ranges
+[    4.699876]   node   0: [mem 0x0000000000200000-0x00000000083fffff]
+[    4.699885]   node   0: [mem 0x000000000a200000-0x00000000f7ffffff]
+[    4.699897] Initmem setup node 0 [mem 0x0000000000200000-0x00000000f7ffffff]
+[    4.701316] On node 0, zone DMA: 512 pages in unavailable ranges
+[    4.741390] On node 0, zone DMA: 7680 pages in unavailable ranges
+[    4.741426] cma: Reserved 16 MiB at 0x00000000f2800000
+[    4.741449] cma: Reserved 32 MiB at 0x00000000f0800000
+[    4.741566] psci: probing for conduit method from DT.
+[    4.741585] psci: PSCIv1.0 detected in firmware.
+[    4.741593] psci: Using standard PSCI v0.2 function IDs
+[    4.741604] psci: Trusted OS migration not required
+[    4.741610] psci: SMC Calling Convention v1.0
+[    4.742512] percpu: Embedded 25 pages/cpu s65344 r8192 d28864 u102400
+[    4.742558] pcpu-alloc: s65344 r8192 d28864 u102400 alloc=25*4096
+[    4.742579] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 
+[    4.742702] Detected VIPT I-cache on CPU0
+[    4.742786] CPU features: detected: GIC system register CPU interface
+[    4.742813] CPU features: detected: ARM erratum 845719
+[    4.742822] alternatives: applying boot alternatives
+[    4.743271] Built 1 zonelists, mobility grouping on.  Total pages: 991752
+[    4.743294] Kernel command line: earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000 root=/dev/mmcblk0p16 rw rootwait console=ttyFIQ0 androidboot.baseband=N/A androidboot.selinux=permissive androidboot.hardware=rk30board androidboot.console=ttyFIQ0 init=/init  mtdparts=rk29xxnand:0x00002000@0x00000000(parameter),0x00002000@0x00002000(uboot),0x00002000@0x00004000(trust),0x00002000@0x00006000(misc),0x00008000@0x00008000(resource),0x00010000@0x00010000(kernel),0x00010000@0x00020000(boot),0x00020000@0x00030000(recovery),0x00038000@0x00050000(backup),0x00002000@0x00088000(security),0x00100000@0x0008a000(cache),0x00500000@0x0018a000(system),0x00008000@0x0068a000(metadata),0x00100000@0x00692000(vendor),0x00100000@0x00794000(oem),0x00000400@0x00894000(frp),-@0x00894400(userdata) storagemedia=emmc uboot_logo=0x02000000@0xf5c00000 loader.timestamp=2022-02-21_14:26:07 hdmi.vic=-1 SecureBootCheckOk=0
+[    4.743928] Unknown kernel command line parameters "storagemedia=emmc uboot_logo=0x02000000@0xf5c00000 SecureBootCheckOk=0", will be passed to user space.
+[    4.746660] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    4.748007] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    4.748027] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    4.861263] Memory: 3860672K/4030464K available (20800K kernel code, 3948K rwdata, 7436K rodata, 7744K init, 695K bss, 120640K reserved, 49152K cma-reserved)
+[    4.861545] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=6, Nodes=1
+[    4.861626] ftrace: allocating 64524 entries in 253 pages
+[    5.075280] ftrace: allocated 253 pages with 7 groups
+[    5.075655] trace event string verifier disabled
+[    5.076100] rcu: Preemptible hierarchical RCU implementation.
+[    5.076106] rcu: 	RCU event tracing is enabled.
+[    5.076109] rcu: 	RCU restricting CPUs from NR_CPUS=8 to nr_cpu_ids=6.
+[    5.076116] rcu: 	RCU priority boosting: priority 1 delay 500 ms.
+[    5.076124] rcu: 	RCU_SOFTIRQ processing moved to rcuc kthreads.
+[    5.076128] 	No expedited grace period (rcu_normal_after_boot).
+[    5.076132] 	Trampoline variant of Tasks RCU enabled.
+[    5.076135] 	Rude variant of Tasks RCU enabled.
+[    5.076142] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    5.076146] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=6
+[    5.107543] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    5.110101] GICv3: GIC: Using split EOI/Deactivate mode
+[    5.110111] GICv3: 256 SPIs implemented
+[    5.110117] GICv3: 0 Extended SPIs implemented
+[    5.110197] Root IRQ handler: gic_handle_irq
+[    5.110234] GICv3: GICv3 features: 16 PPIs
+[    5.110838] GICv3: CPU0: found redistributor 0 region 0:0x00000000fef00000
+[    5.111448] ITS [mem 0xfee20000-0xfee3ffff]
+[    5.112147] ITS@0x00000000fee20000: allocated 65536 Devices @3000000 (flat, esz 8, psz 64K, shr 0)
+[    5.112170] ITS: using cache flushing for cmd queue
+[    5.112506] GICv3: using LPI property table @0x000000000a3a0000
+[    5.112996] GIC: using cache flushing for LPI property table
+[    5.113006] GICv3: CPU0: using allocated LPI pending table @0x000000000a3b0000
+[    5.113040] GICv3: GIC: PPI partition interrupt-partition-0[0] { /cpus/cpu@0[0] /cpus/cpu@1[1] /cpus/cpu@2[2] /cpus/cpu@3[3] }
+[    5.113176] GICv3: GIC: PPI partition interrupt-partition-1[1] { /cpus/cpu@100[4] /cpus/cpu@101[5] }
+[    5.113701] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    5.238637] rockchip_clk_register_frac_branch: could not find dclk_vop0_frac as parent of dclk_vop0, rate changes may not work
+[    5.245667] rockchip_clk_register_frac_branch: could not find dclk_vop1_frac as parent of dclk_vop1, rate changes may not work
+[    5.315037] arch_timer: cp15 timer(s) running at 24.00MHz (phys).
+[    5.315060] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x588fe9dc0, max_idle_ns: 440795202592 ns
+[    5.315074] sched_clock: 56 bits at 24MHz, resolution 41ns, wraps every 4398046511097ns
+[    5.316362] Console: colour dummy device 80x25
+[    5.316476] Calibrating delay loop (skipped), value calculated using timer frequency.. 48.00 BogoMIPS (lpj=24000)
+[    5.316490] pid_max: default: 32768 minimum: 301
+[    5.316736] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    5.316768] Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    5.318066] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    5.318885] cblist_init_generic: Setting adjustable number of callback queues.
+[    5.318894] cblist_init_generic: Setting shift to 3 and lim to 1.
+[    5.319001] cblist_init_generic: Setting adjustable number of callback queues.
+[    5.319008] cblist_init_generic: Setting shift to 3 and lim to 1.
+[    5.319459] rcu: Hierarchical SRCU implementation.
+[    5.319463] rcu: 	Max phase no-delay instances is 400.
+[    5.319549] printk: bootconsole [uart8250] printing thread started
+[    5.321107] Platform MSI: interrupt-controller@fee20000 domain created
+[    5.321723] PCI/MSI: /interrupt-controller@fee00000/interrupt-controller@fee20000 domain created
+[    5.322558] smp: Bringing up secondary CPUs ...
+[    5.323674] Detected VIPT I-cache on CPU1
+[    5.323815] cacheinfo: Unable to detect cache hierarchy for CPU 1
+[    5.323833] GICv3: CPU1: found redistributor 1 region 0:0x00000000fef20000
+[    5.323860] GICv3: CPU1: using allocated LPI pending table @0x000000000a3c0000
+[    5.323914] CPU1: Booted secondary processor 0x0000000001 [0x410fd034]
+[    5.325248] Detected VIPT I-cache on CPU2
+[    5.325381] cacheinfo: Unable to detect cache hierarchy for CPU 2
+[    5.325401] GICv3: CPU2: found redistributor 2 region 0:0x00000000fef40000
+[    5.325428] GICv3: CPU2: using allocated LPI pending table @0x000000000a3d0000
+[    5.325484] CPU2: Booted secondary processor 0x0000000002 [0x410fd034]
+[    5.326875] Detected VIPT I-cache on CPU3
+[    5.327017] cacheinfo: Unable to detect cache hierarchy for CPU 3
+[    5.327037] GICv3: CPU3: found redistributor 3 region 0:0x00000000fef60000
+[    5.327064] GICv3: CPU3: using allocated LPI pending table @0x000000000a3e0000
+[    5.327117] CPU3: Booted secondary processor 0x0000000003 [0x410fd034]
+[    5.337906] CPU features: detected: Spectre-v2
+[    5.338365] CPU features: detected: Spectre-v4
+[    5.338579] CPU features: detected: Spectre-BHB
+[    5.338845] CPU features: detected: ARM erratum 1742098
+[    5.339010] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    5.339234] Detected PIPT I-cache on CPU4
+[    5.343134] cacheinfo: Unable to detect cache hierarchy for CPU 4
+[    5.343631] GICv3: CPU4: found redistributor 100 region 0:0x00000000fef80000
+[    5.344589] GICv3: CPU4: using allocated LPI pending table @0x000000000a3f0000
+[    5.345986] CPU4: Booted secondary processor 0x0000000100 [0x410fd082]
+[    5.369709] Detected PIPT I-cache on CPU5
+[    5.374068] cacheinfo: Unable to detect cache hierarchy for CPU 5
+[    5.374613] GICv3: CPU5: found redistributor 101 region 0:0x00000000fefa0000
+[    5.375558] GICv3: CPU5: using allocated LPI pending table @0x0000000003080000
+[    5.376901] CPU5: Booted secondary processor 0x0000000101 [0x410fd082]
+[    5.383343] smp: Brought up 1 node, 6 CPUs
+[    5.383408] SMP: Total of 6 processors activated.
+[    5.383444] CPU features: detected: 32-bit EL0 Support
+[    5.383479] CPU features: detected: CRC32 instructions
+[    5.385299] CPU: All CPU(s) started at EL2
+[    5.385303] alternatives: applying system-wide alternatives
+[    5.394029] devtmpfs: initialized
+[    5.426570] Registered cp15_barrier emulation handler
+[    5.426945] Registered setend emulation handler
+[    5.427712] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    5.427754] futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    5.430972] pinctrl core: initialized pinctrl subsystem
+[    5.434437] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    5.440704] DMA: preallocated 512 KiB GFP_KERNEL pool for atomic allocations
+[    5.442249] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    5.443131] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    5.444950] Registered FIQ tty driver
+[    5.445594] thermal_sys: Registered thermal governor 'fair_share'
+[    5.445601] thermal_sys: Registered thermal governor 'step_wise'
+[    5.445608] thermal_sys: Registered thermal governor 'user_space'
+[    5.445613] thermal_sys: Registered thermal governor 'power_allocator'
+[    5.445745] cpuidle: using governor menu
+[    5.446453] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    5.448400] ASID allocator initialised with 65536 entries
+[    5.476373] platform ff770000.syscon:usb2phy@e450: Fixed dependency cycle(s) with /i2c@ff3d0000/typec-portc@22/connector
+[    5.477101] platform fe330000.mmc: Fixed dependency cycle(s) with /syscon@ff770000/phy@f780
+[    5.477191] platform ff770000.syscon:phy@f780: Fixed dependency cycle(s) with /mmc@fe330000
+[    5.477545] platform ff7c0000.phy: Fixed dependency cycle(s) with /i2c@ff3d0000/typec-portc@22/connector
+[    5.482030] platform ff900000.vop: Fixed dependency cycle(s) with /dsi@ff960000
+[    5.482182] platform ff8f0000.vop: Fixed dependency cycle(s) with /dsi@ff960000
+[    5.482277] platform ff960000.dsi: Fixed dependency cycle(s) with /dsi@ff960000/panel@0
+[    5.482291] platform ff960000.dsi: Fixed dependency cycle(s) with /vop@ff8f0000
+[    5.482374] platform ff960000.dsi: Fixed dependency cycle(s) with /vop@ff900000
+[    5.492066] Note: Use default GPIO_TYPE_V1!
+[    5.493899] rockchip-gpio ff720000.gpio: probed /pinctrl/gpio@ff720000
+[    5.494783] Note: Use default GPIO_TYPE_V1!
+[    5.495345] rockchip-gpio ff730000.gpio: probed /pinctrl/gpio@ff730000
+[    5.495939] Note: Use default GPIO_TYPE_V1!
+[    5.496422] rockchip-gpio ff780000.gpio: probed /pinctrl/gpio@ff780000
+[    5.496998] Note: Use default GPIO_TYPE_V1!
+[    5.497425] rockchip-gpio ff788000.gpio: probed /pinctrl/gpio@ff788000
+[    5.498206] Note: Use default GPIO_TYPE_V1!
+[    5.498686] rockchip-gpio ff790000.gpio: probed /pinctrl/gpio@ff790000
+[    5.498829] rockchip-pinctrl pinctrl: probed pinctrl
+[    5.544924] iommu: Default domain type: Translated 
+[    5.545138] iommu: DMA domain TLB invalidation policy: strict mode 
+[    5.545865] SCSI subsystem initialized
+[    5.545935] libata version 3.00 loaded.
+[    5.546653] usbcore: registered new interface driver usbfs
+[    5.546715] usbcore: registered new interface driver hub
+[    5.546789] usbcore: registered new device driver usb
+[    5.546950] [AW35616] aw35616_init 973: start driver init
+[    5.546979] [AW35616] aw35616_init 974: aw35616 driver version V0.1.0
+[    5.547125] mc: Linux media interface: v0.10
+[    5.547235] videodev: Linux video capture interface: v2.00
+[    5.547391] pps_core: LinuxPPS API ver. 1 registered
+[    5.547426] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    5.547448] PTP clock support registered
+[    5.547501] EDAC MC: Ver: 3.0.0
+[    5.553343] Advanced Linux Sound Architecture Driver Initialized.
+[    5.554517] Bluetooth: Core ver 2.22
+[    5.554586] NET: Registered PF_BLUETOOTH protocol family
+[    5.554593] Bluetooth: HCI device and connection manager initialized
+[    5.554609] Bluetooth: HCI socket layer initialized
+[    5.554621] Bluetooth: L2CAP socket layer initialized
+[    5.554645] Bluetooth: SCO socket layer initialized

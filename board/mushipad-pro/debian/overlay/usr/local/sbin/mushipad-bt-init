@@ -1,0 +1,5 @@
+#!/bin/sh
+rfkill unblock bluetooth || true
+if [ ! -e /sys/class/bluetooth/hci0 ]; then
+    /usr/bin/hciattach /dev/ttyS0 bcm43xx 1500000 flow
+fi

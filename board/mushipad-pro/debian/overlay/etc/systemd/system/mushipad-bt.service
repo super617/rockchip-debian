@@ -1,0 +1,12 @@
+[Unit]
+Description=MushiPad BCM4345C0 Bluetooth UART attach
+After=systemd-rfkill.service
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mushipad-bt-init
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

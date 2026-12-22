@@ -1,0 +1,5 @@
+extra/bcmdhd.ko
+extra/himax_mmi.ko
+extra/panfrost/drm_shmem_helper.ko
+extra/panfrost/gpu-sched.ko
+extra/panfrost/panfrost.ko

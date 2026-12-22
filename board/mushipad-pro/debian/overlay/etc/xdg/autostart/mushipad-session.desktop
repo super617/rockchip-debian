@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=MushiPad Session Defaults
+Exec=/usr/local/bin/mushipad-session.sh
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

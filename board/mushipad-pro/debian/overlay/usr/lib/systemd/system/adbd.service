@@ -1,0 +1,23 @@
+[Unit]
+Description=Android Debug Bridge (ADB) daemon over USB (MushiPad RK3399)
+Documentation=file:/usr/share/doc/adbd/README.adbd
+Wants=sys-kernel-config.mount
+After=sys-kernel-config.mount local-fs.target
+Before=serial-getty@ttyGS0.service
+ConditionPathExists=/sys/class/udc
+ConditionPathExists=/sys/kernel/config
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStartPre=/usr/local/sbin/mushipad-adb-gadget prepare
+ExecStart=/usr/lib/android-sdk/platform-tools/adbd
+ExecStartPost=/usr/local/sbin/mushipad-adb-gadget activate
+ExecStopPost=/usr/local/sbin/mushipad-adb-gadget reset
+Restart=on-failure
+RestartSec=2
+TimeoutStartSec=15
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

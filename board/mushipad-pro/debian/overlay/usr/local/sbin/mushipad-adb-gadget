@@ -1,0 +1,146 @@
+#!/bin/sh
+# MushiPad RK3399 ADB-over-USB gadget helper (configfs + FunctionFS).
+# Reuses initramfs gadget "mushi" (ACM console) and adds ffs.adb.
+
+set -eu
+
+GADGET_NAME="${MUSHIPAD_GADGET_NAME:-mushi}"
+G="/sys/kernel/config/usb_gadget/${GADGET_NAME}"
+CONFIG="configs/c.1"
+FFS_MOUNT="${MUSHIPAD_ADB_FFS_MOUNT:-/dev/usb-ffs/adb}"
+WAIT_TENTHS="${MUSHIPAD_ADB_WAIT_TENTHS:-100}"
+
+log() { echo "mushipad-adb-gadget: $*" >&2; }
+
+find_udc() {
+	if [ -n "${ADBD_GADGET_UDC:-}" ]; then
+		[ -e "/sys/class/udc/${ADBD_GADGET_UDC}" ] || return 1
+		printf '%s\n' "${ADBD_GADGET_UDC}"
+		return 0
+	fi
+	udc="$(ls /sys/class/udc 2>/dev/null | head -n 1 || true)"
+	[ -n "${udc}" ] || return 1
+	printf '%s\n' "${udc}"
+}
+
+ensure_gadget() {
+	mkdir -p /sys/kernel/config
+	if ! grep -qs ' /sys/kernel/config configfs ' /proc/mounts; then
+		mount -t configfs none /sys/kernel/config
+	fi
+	if [ ! -d "${G}" ]; then
+		log "creating configfs gadget ${GADGET_NAME}"
+		mkdir -p "${G}"
+		(
+			cd "${G}"
+			echo 0x18d1 > idVendor
+			echo 0x0100 > idProduct
+			echo 0x0100 > bcdDevice
+			echo 0x0200 > bcdUSB
+			mkdir -p strings/0x409
+			echo "MUSHI0001" > strings/0x409/serialnumber
+			echo "Mushi" > strings/0x409/manufacturer
+			echo "MushiPad Debian" > strings/0x409/product
+			mkdir -p "${CONFIG}/strings/0x409"
+			echo "ACM+ADB" > "${CONFIG}/strings/0x409/configuration"
+			echo 120 > "${CONFIG}/MaxPower"
+		)
+	fi
+	[ -d "${G}/${CONFIG}" ] || mkdir -p "${G}/${CONFIG}"
+}
+
+unbind_gadget() {
+	cur="$(cat "${G}/UDC" 2>/dev/null || true)"
+	if [ -n "${cur}" ]; then
+		log "unbinding UDC ${cur}"
+		echo "" > "${G}/UDC" || true
+	fi
+}
+
+prepare() {
+	ensure_gadget
+	unbind_gadget
+
+	# 18d1:0100 matches Android udev rules (host 51-android.rules)
+	echo 0x18d1 > "${G}/idVendor"
+	echo 0x0100 > "${G}/idProduct"
+
+	if [ ! -d "${G}/functions/acm.usb0" ]; then
+		mkdir -p "${G}/functions/acm.usb0"
+	fi
+	if [ ! -L "${G}/${CONFIG}/acm.usb0" ] && [ ! -e "${G}/${CONFIG}/acm.usb0" ]; then
+		( cd "${G}" && ln -s functions/acm.usb0 "${CONFIG}/acm.usb0" )
+	fi
+
+	if [ ! -d "${G}/functions/ffs.adb" ]; then
+		mkdir -p "${G}/functions/ffs.adb"
+	fi
+	if [ ! -L "${G}/${CONFIG}/ffs.adb" ] && [ ! -e "${G}/${CONFIG}/ffs.adb" ]; then
+		( cd "${G}" && ln -s functions/ffs.adb "${CONFIG}/ffs.adb" )
+	fi
+
+	if grep -qs " ${FFS_MOUNT} functionfs " /proc/mounts; then
+		umount "${FFS_MOUNT}" || { log "cannot unmount stale ${FFS_MOUNT}"; exit 1; }
+	fi
+	mkdir -p "${FFS_MOUNT}"
+	mount -t functionfs adb "${FFS_MOUNT}"
+	chmod 0755 "${FFS_MOUNT}" 2>/dev/null || true
+}
+
+activate() {
+	ensure_gadget
+	udc="$(find_udc)" || { log "no USB device controller found"; exit 1; }
+
+	i=0
+	while [ "${i}" -lt "${WAIT_TENTHS}" ]; do
+		if [ -e "${FFS_MOUNT}/ep1" ] && [ -e "${FFS_MOUNT}/ep2" ]; then
+			break
+		fi
+		i=$((i + 1))
+		sleep 0.1
+	done
+	if [ ! -e "${FFS_MOUNT}/ep1" ] || [ ! -e "${FFS_MOUNT}/ep2" ]; then
+		log "timeout waiting for adbd FunctionFS descriptors (ep1/ep2)"
+		exit 1
+	fi
+	sleep 0.2
+
+	cur="$(cat "${G}/UDC" 2>/dev/null || true)"
+	if [ -n "${cur}" ]; then
+		log "gadget already bound to ${cur}"
+		return 0
+	fi
+	log "binding ${udc} (ACM + ADB)"
+	echo "${udc}" > "${G}/UDC"
+}
+
+reset() {
+	[ -d "${G}" ] || exit 0
+	unbind_gadget
+
+	if [ -L "${G}/${CONFIG}/ffs.adb" ] || [ -e "${G}/${CONFIG}/ffs.adb" ]; then
+		rm -f "${G}/${CONFIG}/ffs.adb" 2>/dev/null || true
+	fi
+	if grep -qs " ${FFS_MOUNT} functionfs " /proc/mounts; then
+		umount "${FFS_MOUNT}" 2>/dev/null || umount -l "${FFS_MOUNT}" 2>/dev/null || true
+	fi
+	if [ -d "${G}/functions/ffs.adb" ]; then
+		rmdir "${G}/functions/ffs.adb" 2>/dev/null || true
+	fi
+
+	if [ -L "${G}/${CONFIG}/acm.usb0" ] || [ -e "${G}/${CONFIG}/acm.usb0" ]; then
+		udc="$(find_udc 2>/dev/null || true)"
+		cur="$(cat "${G}/UDC" 2>/dev/null || true)"
+		if [ -n "${udc}" ] && [ -z "${cur}" ]; then
+			log "restoring ACM-only gadget binding"
+			echo "${udc}" > "${G}/UDC" 2>/dev/null || log "warning: ACM rebind failed"
+		fi
+	fi
+}
+
+case "${1:-}" in
+	prepare) prepare ;;
+	activate) activate ;;
+	reset) reset ;;
+	*) echo "Usage: $0 {prepare|activate|reset}" >&2; exit 1 ;;
+esac

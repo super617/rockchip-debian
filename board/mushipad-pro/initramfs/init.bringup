@@ -1,0 +1,69 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t devtmpfs none /dev
+mkdir -p /dev/pts /tmp /sys/kernel/config
+mount -t devpts none /dev/pts
+
+# Persistent diagnostic marker/dmesg channel on unused backup partition p8.
+BLK=/dev/mmcblk0p8
+[ -e "$BLK" ] || BLK=/dev/block/mmcblk0p8
+for i in $(seq 1 50); do
+	[ -e "$BLK" ] && [ -e /dev/mmcblk0p3 ] && break
+	sleep 0.2
+done
+echo "MUSHI_START" > /tmp/marker
+dd if=/tmp/marker of="$BLK" bs=512 count=1 conv=fsync 2>/dev/null
+dmesg > /tmp/dmesg.txt 2>/dev/null
+dd if=/tmp/dmesg.txt of="$BLK" bs=512 seek=1024 conv=fsync 2>/dev/null
+
+# Clear Android BCB immediately so a later reboot returns to stock Android.
+MISC=/dev/block/mmcblk0p3
+[ -e "$MISC" ] || MISC=/dev/mmcblk0p3
+dd if=/dev/zero of="$MISC" bs=4096 count=16 conv=fsync 2>/dev/null
+
+mount -t configfs none /sys/kernel/config
+G=/sys/kernel/config/usb_gadget/mushi
+mkdir -p $G
+cd $G
+echo 0x1d6b > idVendor
+echo 0x0104 > idProduct
+echo 0x0100 > bcdDevice
+echo 0x0200 > bcdUSB
+mkdir -p strings/0x409
+echo "MUSHI0001" > strings/0x409/serialnumber
+echo "Mushi" > strings/0x409/manufacturer
+echo "MushiPad Linux" > strings/0x409/product
+mkdir -p configs/c.1/strings/0x409
+echo "ACM" > configs/c.1/strings/0x409/configuration
+mkdir -p functions/acm.usb0
+ln -sf functions/acm.usb0 configs/c.1/acm.usb0
+UDC=""
+for i in $(seq 1 50); do
+	UDC=$(ls /sys/class/udc 2>/dev/null | head -1)
+	[ -n "$UDC" ] && break
+	sleep 0.2
+done
+echo "MushiPad initramfs: UDC=$UDC" > /dev/kmsg
+[ -n "$UDC" ] && echo "$UDC" > UDC
+echo "MUSHI_UDC_DONE UDC=$UDC" > /tmp/marker
+dd if=/tmp/marker of="$BLK" bs=512 seek=1 conv=fsync 2>/dev/null
+sleep 1
+if [ -c /dev/ttyGS0 ]; then
+	setsid sh -c 'echo "=== MushiPad diagnostic shell (ttyGS0) ==="; dmesg | tail -n 120; exec sh -i' </dev/ttyGS0 >/dev/ttyGS0 2>&1 &
+fi
+if [ -c /dev/tty1 ]; then
+	setsid sh -c 'exec sh -i' </dev/tty1 >/dev/tty1 2>&1 &
+fi
+# Safety: if nobody connects and creates /tmp/stay, reboot to Android after 90s.
+(
+	for i in $(seq 1 90); do
+		[ -f /tmp/stay ] && exit 0
+		sleep 1
+	done
+	sync
+	reboot -f
+) &
+while true; do sleep 60; done

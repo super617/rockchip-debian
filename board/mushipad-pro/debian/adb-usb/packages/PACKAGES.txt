@@ -1,0 +1,24 @@
+Debian trixie (13) arm64 packages used by adb-usb addon
+=======================================================
+Source suite: Debian 13 trixie main, arm64
+Base URL: http://deb.debian.org/debian/
+
+adbd                      1:34.0.5-12          (contains usr/lib/android-sdk/platform-tools/adbd)
+android-libbase           1:34.0.5-12          (libbase.so.0)
+android-libcutils         1:34.0.5-12          (libcutils.so.0)
+android-liblog            1:34.0.5-12          (liblog.so.0)
+android-libboringssl      14.0.0+r45-2         (libcrypto.so.0, libssl.so.0)
+libbrotli1                1.1.0-2+deb13u1      (libbrotlicommon/dec/enc.so.1)
+libprotobuf32t64          3.21.12-11+deb13u1   (libprotobuf.so.32)
+
+Already present in board/mushipad-pro/debian/rootfs (verified):
+  libc6, libgcc-s1, libstdc++6, libsystemd0, liblz4-1, libzstd1, libz1 (zlib1g),
+  libbsd0 (for libcutils), libresolv.so.2, libm.so.6
+
+Exact apt names if installing in a trixie arm64 chroot instead of copying files:
+  apt-get install --no-install-recommends adbd
+(dependency list comes from the package control field:
+ android-libbase >=34.0.5, android-libboringssl >=14.0.0+r45,
+ android-libcutils =1:34.0.5-12, android-liblog >=34.0.5,
+ libbrotli1 >=0.6.0, liblz4-1 >=0.0~r127, libprotobuf32t64 >=3.21.12,
+ libsystemd0, libzstd1 >=1.5.5, libc6 >=2.38, libgcc-s1, libstdc++6)
