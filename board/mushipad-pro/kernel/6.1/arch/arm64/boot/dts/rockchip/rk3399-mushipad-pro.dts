@@ -184,7 +184,7 @@
 			"Microphone", "Mic Jack",
 			"Headphone", "Headphone Jack";
 		simple-audio-card,routing =
-			"Mic Jack", "micbias1",
+			"Mic Jack", "MICBIAS1",
 			"IN1P", "Mic Jack",
 			"Headphone Jack", "HPOL",
 			"Headphone Jack", "HPOR";
@@ -236,7 +236,6 @@
 };
 
 &gpu {
-	compatible = "rockchip,rk3399-mali", "arm,mali-t860";
 	status = "okay";
 	mali-supply = <&vdd_gpu>;
 };
@@ -638,7 +637,7 @@
 		compatible = "himax,hxcommon";
 		status = "okay";
 		reg = <0x48>;
-		pinctrl-names = "default", "sleep";
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
 		pinctrl-0 = <&ts_active>;
 		pinctrl-1 = <&ts_suspend>;
 		himax,panel-coords = <0 1200 0 2000>;
@@ -717,12 +716,26 @@
 		};
 	};
 
-	lsm6ds3trc@6a {
-		compatible = "st,lsm6ds3tr-c";
+	lsm6ds3trc_ls@6a {
+		compatible = "lsm6ds3tr_c_gyro";
 		status = "okay";
 		reg = <0x6a>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&lsm6ds3trc_gpios>;
+		type = <4>;
+		irq-gpio = <&gpio1 24 IRQ_TYPE_EDGE_FALLING>;
+		irq_enable = <0>;
+		poll_delay_ms = <100>;
+	};
+
+	lsm6ds3trc_acc@6a {
+		compatible = "lsm6ds3tr_c_acc";
+		status = "okay";
+		reg = <0x6a>;
+		type = <2>;
+		irq_enable = <0>;
+		poll_delay_ms = <100>;
+		layout = <3>;
 	};
 };
 
