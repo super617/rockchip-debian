@@ -332,7 +332,7 @@ do_verify() {
 		fi
 	done
 	if [ -f "$DEBIAN/rootfs.ext4" ]; then
-		"$MKE2FS" -n "$DEBIAN/rootfs.ext4" >/dev/null 2>&1 || { warn "mke2fs check failed: rootfs.ext4"; rc=1; }
+		dumpe2fs -h "$DEBIAN/rootfs.ext4" >/dev/null 2>&1 || { warn "dumpe2fs check failed: rootfs.ext4"; rc=1; }
 		[ "$(dumpe2fs -h "$DEBIAN/rootfs.ext4" 2>/dev/null | awk -F: '/Filesystem volume name/{gsub(/^ +/,"",$2);print $2}')" = "mushipad-rootfs" ] \
 			|| { warn "rootfs.ext4 label mismatch"; rc=1; }
 	fi
