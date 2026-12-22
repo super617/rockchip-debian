@@ -236,6 +236,7 @@
 };
 
 &gpu {
+	compatible = "rockchip,rk3399-mali", "arm,mali-t860";
 	status = "okay";
 	mali-supply = <&vdd_gpu>;
 };
