@@ -64,7 +64,7 @@ Device test (flashed via existing MaskROM rkdt_test, readback verified)
 -----------------------------------------------------------------------
 Writes:
   wl 0x30000 boot_debian.img  (p7 recovery)
-  wl 0x6000  /tmp/misc_bcb16.img (4 MiB, clears misc BCB)
+  wl 0x6000  /tmp/misc_bcb16.img (4 MiB, sets misc BCB boot-recovery so p7 boots)
   wl 0x18a000 rootfs.ext4     (p11 system, 2560 MiB)
 Readback:
   p7 full md5 (portrait image) = c14b2dbe649f5b54c3c9c874acedcb7b (True)

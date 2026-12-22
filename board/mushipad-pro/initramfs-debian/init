@@ -16,17 +16,12 @@ fail_shell() {
 	while true; do sleep 60; done
 }
 
-# Wait for raw eMMC, then clear Android BCB at physical 16MiB (misc).
+# Wait for raw eMMC; keep misc BCB intact so U-Boot boots p7 on every power-on.
 for i in $(seq 1 100); do
 	[ -b /dev/mmcblk0 ] && break
 	sleep 0.1
 done
-if [ -b /dev/mmcblk0 ]; then
-	dd if=/dev/zero of=/dev/mmcblk0 bs=512 seek=32768 count=8 conv=notrunc 2>/dev/null
-	sync
-else
-	fail_shell "NO MMCBLK0"
-fi
+[ -b /dev/mmcblk0 ] || fail_shell "NO MMCBLK0"
 
 # USB ACM console gadget: stays up through switch_root for Debian getty.
 mount -t configfs none /sys/kernel/config || fail_shell "CONFIGFS FAILED"
@@ -54,9 +49,6 @@ done
 cd /
 
 # Debian GNOME ext4 root on system p11 at raw byte offset 0x31800000.
-# Clear BCB at both known offsets: misc byte 0x1000000, 32 KiB.
-dd if=/dev/zero of=/dev/mmcblk0 bs=4096 seek=4096 count=8 conv=notrunc 2>/dev/null
-sync
 losetup -o 830472192 /dev/loop0 /dev/mmcblk0 || fail_shell "LOSETUP P11 FAILED"
 mount -t ext4 -o rw /dev/loop0 /newroot || fail_shell "EXT4 P11 MOUNT FAILED"
 mount --move /proc /newroot/proc

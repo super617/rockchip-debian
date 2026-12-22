@@ -156,8 +156,9 @@ overlay layer in `board/mushipad-pro/debian/overlay/`.
 - `rootfs-minimal-20261221/` and `.minimal-20261221` images are the previous
   minimal bring-up rootfs kept as a rollback reference.
 
-`initramfs-debian/init` clears the Android BCB in `misc`, starts the USB ACM
-gadget (`ttyGS0`), then mounts the ext4 rootfs from p11 (`mmcblk0` offset
+`initramfs-debian/init` keeps the Android BCB in `misc` intact (so U-Boot keeps
+selecting recovery `p7` on every power-on), starts the USB ACM gadget
+(`ttyGS0`), then mounts the ext4 rootfs from p11 (`mmcblk0` offset
 `0x31800000`) and `switch_root`s. `initramfs/init` remains the diagnostic /
 bring-up variant used by `boot_full.img`.
 
@@ -247,7 +248,7 @@ These are hard constraints of the stock bootloader, all observed on device:
    | (none) | parameter | `0x0` | 4 MiB | U-Boot parameter, not exposed to Linux |
    | p1 | uboot | `0x400000` | 4 MiB | never overwrite |
    | p2 | trust | `0x800000` | 4 MiB | never overwrite |
-   | p3 | misc | `0xc00000` | 4 MiB | Android BCB; initramfs zeroes 16×4K early |
+   | p3 | misc | `0xc00000` | 4 MiB | Android BCB; keeps `boot-recovery` so p7 boots on power-on |
    | p4 | resource | `0x1000000` | 16 MiB | RSCE image (DTB + logos) |
    | p5 | kernel | `0x2000000` | 32 MiB | stock kernel blob |
    | p6 | boot | `0x4000000` | 32 MiB | stock Android boot; keep intact |
@@ -280,11 +281,13 @@ These are hard constraints of the stock bootloader, all observed on device:
 5. **Recovery `p7` is the safe test slot.**
    Keep `boot` `p6` stock Android untouched. Pack the test image into
    `recovery` `p7` (64 MiB; current `boot_debian.img` is ~43 MiB) and trigger
-   with `adb shell reboot recovery` (BCB in `misc`). The initramfs clears the
-   BCB (`p3`) as its first action, so a subsequent power cycle returns to
-   stock Android. If the kernel fails before init, the device may land in
-   rockusb (`2207:330c`); `upgrade_tool RD` / power-cycle recovers, and
-   clearing `misc` (LBA `0x6000`, 4 MiB zeros) removes any stale recovery BCB.
+   with `adb shell reboot recovery` (BCB in `misc`). Debian lives on p7+p11,
+   so the BCB `boot-recovery` flag is kept in place and U-Boot selects p7 on
+   every power-on. (Stock Android p11 is overwritten by Debian, so clearing
+   the BCB would make U-Boot try p6 Android and fail; restore stock partitions
+   before clearing `misc` at LBA `0x6000`.) If the kernel fails before init,
+   the device may land in rockusb (`2207:330c`); `upgrade_tool RD` /
+   power-cycle recovers.
 
 6. **Android `install-recovery.sh` restores `p7`.**
    Booting stock Android rewrites the recovery partition from its internal
