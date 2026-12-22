@@ -86,6 +86,37 @@ fi
 log "applying MushiPad overlay"
 run cp -a --remove-destination "$DEBIAN/overlay/." "$ROOTFS/"
 
+# Compiled modules are gitignored; stage them from a built kernel tree.
+MODULES_TREE="${MODULES_TREE:-${KERNEL_DIR:-}}"
+install_extra_modules() {
+	local mdir="$ROOTFS/usr/lib/modules/6.1.118-rt36/extra"
+	local pair src dst missing=0
+	run mkdir -p "$mdir/panfrost"
+	for pair in \
+		drivers/net/wireless/rockchip_wlan/rkwifi/bcmdhd/bcmdhd.ko:$mdir/bcmdhd.ko \
+		drivers/gpu/drm/panfrost/panfrost.ko:$mdir/panfrost/panfrost.ko \
+		drivers/gpu/drm/drm_shmem_helper.ko:$mdir/panfrost/drm_shmem_helper.ko \
+		drivers/gpu/drm/scheduler/gpu-sched.ko:$mdir/panfrost/gpu-sched.ko; do
+		src="${pair%%:*}"
+		dst="${pair#*:}"
+		[ -f "$dst" ] && continue
+		if [ -n "$MODULES_TREE" ] && [ -f "$MODULES_TREE/$src" ]; then
+			run cp -f "$MODULES_TREE/$src" "$dst"
+		else
+			missing=1
+		fi
+	done
+	if [ -z "$MODULES_TREE" ] || [ ! -f "$MODULES_TREE/drivers/input/touchscreen/hxchipset/himax_mmi.ko" ]; then
+		: # HX83102 is built-in in the working 6.1 config; module is optional
+	elif [ ! -f "$mdir/himax_mmi.ko" ]; then
+		run cp -f "$MODULES_TREE/drivers/input/touchscreen/hxchipset/himax_mmi.ko" "$mdir/himax_mmi.ko"
+	fi
+	if [ "$missing" -ne 0 ]; then
+		die "compiled kernel modules missing; build them and set KERNEL_DIR/MODULES_TREE to the kernel tree (see README)"
+	fi
+}
+install_extra_modules
+
 if ! run chroot "$ROOTFS" getent passwd 1000 >/dev/null 2>&1; then
 	log "creating user mushi (uid 1000)"
 	run useradd --root "$ROOTFS" --uid 1000 --user-group \

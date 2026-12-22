@@ -11,10 +11,13 @@ without depending on the RK3576 SDK workspace.
 >
 > Repository hygiene: source/configs/scripts/docs and small required assets
 > (firmware, logos, busybox, resource_tool, loader) are tracked; build outputs
-> and intermediates (`kernel/`, `build-mushipad/`, `out/`, rootfs staging,
-> `*.ext4`, `*.img`, `*.dtb`, `*.ko`, `*.cpio.gz`, `.deb`, and the large
-> upstream GNOME base tarball) are gitignored. The mainline v6.19 kernel
-> additions are snapshotted under `board/mushipad-pro/kernel-mainline/`.
+> and intermediates (`build-mushipad/`, `out/`, rootfs staging, `*.ext4`,
+> `*.img`, `*.dtb`, `*.ko`, `*.cpio.gz`, `.deb`, and the large upstream GNOME
+> base tarball) are gitignored. The full Rockchip Linux 6.1 source tree
+> (`kernel-6.1/`) and bundled cross toolchain (`prebuilts/`) are gitignored
+> local dependencies populated by `scripts/setup-local-deps.sh` from an
+> RK3576 SDK checkout. The mainline v6.19 kernel additions are snapshotted
+> under `board/mushipad-pro/kernel-mainline/`.
 
 ## Directory layout
 
@@ -45,12 +48,9 @@ RK3399_MushiPad_Linux/
     │   └── rootfs-minimal-20261221/ # previous minimal bring-up rootfs (backup)
     ├── initramfs/                   # busybox static + diagnostic init (init.bringup backup)
     ├── initramfs-debian/            # busybox static + Debian switch_root/overlay init
-    ├── kernel/                      # source backup: 6.1 DTS/panel/backlight/defconfig/config
-    │   ├── rk3399-mushipad-pro.dts
-    │   ├── rk3399-mushipad-pro-panel.dtsi
-    │   ├── rk3399-mushipad-pro-backlight.dtsi
-    │   ├── mushipad_pro_linux_defconfig
-    │   └── config-6.1-full
+    ├── kernel/                      # Rockchip Linux 6.1 source overlay + config snapshot
+    │   ├── 6.1/                     # files installed into KERNEL_DIR (DTS, touch driver)
+    │   ├── config-6.1-full          # full 6.1 .config snapshot
     ├── logs/                        # dmesg from 6.1 bring-up (console/full)
     ├── notes/bringup-notes.md       # U-Boot hash finding, partition notes, TODO
     └── tools/
@@ -60,26 +60,43 @@ RK3399_MushiPad_Linux/
         └── rk3399_loader_v1.30.130.bin
 ```
 
-The `kernel/` directory is the mainline v6.19 worktree owned by the kernel
-integration work; this scaffold does not modify it. The 6.1 DTS/defconfig
-sources live in `board/mushipad-pro/kernel/` and can be installed into any
-kernel tree explicitly with `./build.sh install-dts`.
+The top-level `kernel/` is the mainline v6.19 worktree (optional, local);
+the working 6.1 tree is `kernel-6.1/` (gitignored, populated by setup).
+`board/mushipad-pro/kernel/6.1/` is the MushiPad overlay (DTS, touch driver,
+defconfig) that `./build.sh install-dts` (and `kernel-build`) installs into
+`KERNEL_DIR`.
 
 ## Quick start
+
+Fresh clone -> local deps -> usable firmware images:
 
 ```bash
 cd /home/igni/Downloads/RK3399_MushiPad_Linux
 
-# Rebuild everything from the checked-in sources/assets (~30 s, reuses Image-6.1-full)
-./build.sh all
+# 1. Populate gitignored deps from an RK3576 SDK checkout
+#    (GCC 10.3 aarch64 toolchain, clean kernel-6.1/ source, GNOME base tarball)
+./scripts/setup-local-deps.sh /path/to/RK3576_Linux6.1_BL01_v1.2.0
 
-# Individual phases
-./build.sh kernel            # stage/reuse Image-6.1-full + rk-kernel.dtb
+# 2. Build kernel Image + DTB + modules with the bundled toolchain (~2 min)
+./build.sh kernel-build
+
+# 3. Build full Debian GNOME rootfs ext4 (needs network + sudo for chroot apt)
+FRESH=1 ./build.sh rootfs-gnome
+
+# 4. Pack resource + Android bootimg for p7 and verify
+./build.sh bootimg
+./build.sh verify
+```
+
+Individual phases:
+
+```bash
+./build.sh kernel            # stage/reuse artifacts/Image-6.1-full + rk-kernel.dtb
 ./build.sh initramfs         # pack initramfs_boot.cpio.gz + initramfs_debian.cpio.gz
 ./build.sh resource          # pack boot/resource.img from boot/resource_root
-./build.sh bootimg           # boot/boot_debian.img (Debian squashfs/overlay initramfs)
+./build.sh bootimg           # boot/boot_debian.img (p11 ext4 initramfs)
 ./build.sh bootimg-bringup   # boot/boot_full.img (diagnostic bring-up initramfs)
-./build.sh rootfs-gnome     # full GNOME rootfs staging + debian/rootfs.ext4
+./build.sh rootfs-gnome      # full GNOME rootfs staging + debian/rootfs.ext4
 ./build.sh rootfs-ext4       # repack debian/rootfs.ext4 from existing rootfs/
 ./build.sh rootfs-tar        # debian/rootfs.tar + debian/rootfs.tar.gz (root:root)
 ./build.sh rootfs-squashfs   # legacy small-rootfs squashfs target
@@ -89,32 +106,31 @@ cd /home/igni/Downloads/RK3399_MushiPad_Linux
 
 ### Kernel build / reuse
 
-By default `kernel` reuses `board/mushipad-pro/artifacts/Image-6.1-full` and
-`boot/resource_root/rk-kernel.dtb`, so packaging and rootfs work is
-reproducible without a 6.1 rebuild. To compile the 6.1 tree explicitly:
+`kernel-build` compiles the external Rockchip Linux 6.1 source tree
+(`KERNEL_DIR`, default `./kernel-6.1`), auto-installs the MushiPad overlay
+(`board/mushipad-pro/kernel/6.1/`) if missing, writes an out-of-tree build to
+`out/kernel-build/`, and refreshes `artifacts/` plus the required modules in
+`out/kernel-build/modules-stage/` (`bcmdhd`, `panfrost`, `drm_shmem_helper`,
+`gpu-sched`). The bundled GCC 10.3 toolchain in `prebuilts/` is auto-detected
+and put first on `PATH`; set `CROSS_COMPILE` to override it.
 
 ```bash
-KERNEL_DIR=/home/igni/Downloads/RK3576_Linux6.1_BL01_v1.2.0/kernel-6.1 \
-REBUILD_KERNEL=1 ./build.sh kernel
+# minimal cross-compile (uses kernel-6.1/ and prebuilts/)
+./build.sh kernel-build
+
+# or against an explicit external kernel tree
+KERNEL_DIR=/path/to/rockchip-linux-6.1 ./build.sh kernel-build
 ```
 
-`kernel-build` forces cross-compilation with `CROSS_COMPILE` (auto-detects
-`aarch64-linux-gnu-` or the RK3576 prebuilt GCC 10.3 toolchain), writes an
-out-of-tree build under `out/kernel-build/`, and refreshes `artifacts/`. The
-DTS files and defconfig must exist in the kernel tree first; for a fresh tree:
-
-```bash
-KERNEL_DIR=/path/to/kernel-tree ./build.sh install-dts
-```
-
-For the mainline v6.19 tree use `KERNEL_DIR=/home/igni/Downloads/RK3399_MushiPad_Linux/kernel`
-only after coordinating with the kernel integration work (that tree already
-has its own adaptions).
+Avoid relying on host `aarch64-linux-gnu-gcc` for this kernel: host GCC 11+
+can trip `-Werror` in unrelated Rockchip drivers; the bundled 10.3 toolchain
+is what produced the working image. The mainline v6.19 additions are kept in
+`board/mushipad-pro/kernel-mainline/`.
 
 Key environment overrides: `KERNEL_IMAGE`, `KERNEL_DTB`, `KERNEL_DIR`,
 `REBUILD_KERNEL=1`, `CROSS_COMPILE`, `BOOT_CMDLINE`, `BOOT_CMDLINE_FULL`,
-`ROOTFS_DIR`, `ROOTFS_EXT4_SIZE_MB` (default 480), `ROOTFS_SQUASHFS_COMP`
-(default `gzip`), `JOBS`.
+`ROOTFS_DIR`, `ROOTFS_EXT4_SIZE_MB` (default 2560), `BASE_TAR`,
+`MODULES_TREE`, `ROOTFS_SQUASHFS_COMP` (default `gzip`), `JOBS`.
 
 ### Debian rootfs
 
@@ -145,12 +161,18 @@ gadget (`ttyGS0`), then mounts the ext4 rootfs from p11 (`mmcblk0` offset
 `0x31800000`) and `switch_root`s. `initramfs/init` remains the diagnostic /
 bring-up variant used by `boot_full.img`.
 
-Rebuild the full rootfs and ext4 image (needs network + sudo for chroot apt):
+Rebuild the full rootfs and ext4 image (needs network + sudo for chroot apt;
+compiled `.ko` modules come from `out/kernel-build/modules-stage/` via
+`./build.sh rootfs-gnome` or `MODULES_TREE=...`):
 
 ```bash
-FRESH=1 ./board/mushipad-pro/debian/build-rootfs-gnome.sh
+FRESH=1 ./build.sh rootfs-gnome
 # or reuse existing staging rootfs/ and only apply overlay + repack:
-SKIP_APT=1 ./board/mushipad-pro/debian/build-rootfs-gnome.sh
+SKIP_APT=1 ./build.sh rootfs-gnome
+# without build.sh helper:
+BASE_TAR=/path/to/linaro-trixie-gnome-alip-20260722-1.tar.gz \
+MODULES_TREE=$PWD/out/kernel-build/modules-stage \
+FRESH=1 ./board/mushipad-pro/debian/build-rootfs-gnome.sh
 ```
 
 ## Device backup
@@ -285,7 +307,7 @@ These are hard constraints of the stock bootloader, all observed on device:
 
 ## Current boot parameters
 
-DTS `chosen.bootargs` (`board/mushipad-pro/kernel/rk3399-mushipad-pro.dts`):
+DTS `chosen.bootargs` (`board/mushipad-pro/kernel/6.1/arch/arm64/boot/dts/rockchip/rk3399-mushipad-pro.dts`):
 
 ```
 earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000 loglevel=7 panic=5 \

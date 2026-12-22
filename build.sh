@@ -12,8 +12,8 @@ TOOLS="$BOARD/tools"
 KERNEL_SRC_DIR="$BOARD/kernel"
 OUT="$ROOT/out"
 
-# 6.1 kernel tree used by the current bring-up; override for the v6.19 tree.
-DEFAULT_KERNEL_DIR="/home/igni/Downloads/RK3576_Linux6.1_BL01_v1.2.0/kernel-6.1"
+# Rockchip Linux 6.1 kernel tree used for the image build (external checkout).
+DEFAULT_KERNEL_DIR="$ROOT/kernel-6.1"
 KERNEL_DIR="${KERNEL_DIR:-$DEFAULT_KERNEL_DIR}"
 
 ROOTFS_DIR="${ROOTFS_DIR:-$DEBIAN/rootfs}"
@@ -38,11 +38,14 @@ if [ -z "${KERNEL_DTB:-}" ]; then
 	fi
 fi
 
+TOOLCHAIN_DIR="$ROOT/prebuilts/gcc/linux-x86/aarch64/gcc-arm-10.3-2021.07-x86_64-aarch64-none-linux-gnu"
 if [ -z "${CROSS_COMPILE:-}" ]; then
-	if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+	if [ -x "$TOOLCHAIN_DIR/bin/aarch64-none-linux-gnu-gcc" ]; then
+		export PATH="$TOOLCHAIN_DIR/bin:$PATH"
+		CROSS_COMPILE="aarch64-none-linux-gnu-"
+	elif command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
 		CROSS_COMPILE="aarch64-linux-gnu-"
-	elif [ -x "/home/igni/Downloads/RK3576_Linux6.1_BL01_v1.2.0/prebuilts/gcc/linux-x86/aarch64/gcc-arm-10.3-2021.07-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-gcc" ]; then
-		export PATH="/home/igni/Downloads/RK3576_Linux6.1_BL01_v1.2.0/prebuilts/gcc/linux-x86/aarch64/gcc-arm-10.3-2021.07-x86_64-aarch64-none-linux-gnu/bin:$PATH"
+	elif command -v aarch64-none-linux-gnu-gcc >/dev/null 2>&1; then
 		CROSS_COMPILE="aarch64-none-linux-gnu-"
 	else
 		CROSS_COMPILE="aarch64-linux-gnu-"
@@ -63,9 +66,9 @@ Targets:
   kernel              Stage/reuse kernel Image and DTB (default: reuse
                       artifacts/Image-6.1-full + boot/resource_root/rk-kernel.dtb).
                       Set REBUILD_KERNEL=1 to cross-compile from KERNEL_DIR.
-  kernel-build        Force cross-compile Image + rk3399-mushipad-pro.dtb.
-  install-dts         Copy board/mushipad-pro/kernel DTS/defconfig into KERNEL_DIR
-                      (does not run automatically; use KERNEL_DIR=...).
+  kernel-build        Force cross-compile Image + rk3399-mushipad-pro.dtb + needed modules.
+  install-dts         Copy board/mushipad-pro/kernel/6.1 overlay (DTS, touch
+                      driver, defconfig) into KERNEL_DIR.
   initramfs           Pack busybox initramfs cpio.gz for bringup + Debian.
   resource            Pack boot/resource.img via board/mushipad-pro/tools/resource_tool.
   bootimg             Build boot/boot_debian.img (p11 ext4 rootfs initramfs).
@@ -81,7 +84,7 @@ Targets:
   help                Show this message.
 
 Environment overrides:
-  KERNEL_DIR=/path/to/kernel-tree   Source tree for kernel-build/install-dts
+  KERNEL_DIR=/path/to/kernel-tree   Rockchip Linux 6.1 tree for kernel-build/install-dts
   KERNEL_IMAGE=... KERNEL_DTB=...   Reuse arbitrary Image/DTB
   REBUILD_KERNEL=1                  Make 'kernel' compile instead of reuse
   CROSS_COMPILE=...                 Toolchain prefix (default auto-detected)
@@ -96,38 +99,62 @@ EOF
 do_install_dts() {
 	[ -d "$KERNEL_DIR" ] || die "KERNEL_DIR not found: $KERNEL_DIR"
 	local dtsdir="$KERNEL_DIR/arch/arm64/boot/dts/rockchip"
-	local cfgdir="$KERNEL_DIR/arch/arm64/configs"
-	mkdir -p "$dtsdir" "$cfgdir"
-	cp -f "$KERNEL_SRC_DIR/rk3399-mushipad-pro.dts" "$dtsdir/"
-	cp -f "$KERNEL_SRC_DIR/rk3399-mushipad-pro-panel.dtsi" "$dtsdir/"
-	cp -f "$KERNEL_SRC_DIR/rk3399-mushipad-pro-backlight.dtsi" "$dtsdir/"
-	cp -f "$KERNEL_SRC_DIR/mushipad_pro_linux_defconfig" "$cfgdir/"
+	[ -d "$KERNEL_SRC_DIR/6.1" ] || die "6.1 overlay missing: $KERNEL_SRC_DIR/6.1"
+	cp -a "$KERNEL_SRC_DIR/6.1/." "$KERNEL_DIR/"
 	if ! grep -q 'rk3399-mushipad-pro.dtb' "$dtsdir/Makefile"; then
 		printf 'dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-mushipad-pro.dtb\n' >> "$dtsdir/Makefile"
 		log "appended dtb entry to $dtsdir/Makefile"
 	fi
-	log "installed DTS/defconfig into $KERNEL_DIR"
+	log "installed MushiPad 6.1 DTS/touch-driver overlay into $KERNEL_DIR"
 }
 
 do_kernel_build() {
 	[ -d "$KERNEL_DIR" ] || die "KERNEL_DIR not found: $KERNEL_DIR"
 	local out_k="$OUT/kernel-build"
 	mkdir -p "$out_k"
-	if [ ! -f "$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3399-mushipad-pro.dts" ]; then
-		die "DTS missing in $KERNEL_DIR; run ./build.sh install-dts first (KERNEL_DIR=$KERNEL_DIR)"
+	if [ ! -f "$KERNEL_DIR/drivers/input/touchscreen/hxchipset/himax_ic_HX83102.c" ] || \
+	   [ ! -f "$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3399-mushipad-pro.dts" ]; then
+		log "MushiPad kernel overlay missing in $KERNEL_DIR; installing from board snapshot"
+		do_install_dts
 	fi
 	log "kernel build: KERNEL_DIR=$KERNEL_DIR CROSS_COMPILE=$CROSS_COMPILE"
-	cp -f "$KERNEL_SRC_DIR/mushipad_pro_linux_defconfig" "$out_k/.config"
+	if [ -f "$KERNEL_SRC_DIR/config-6.1-full" ]; then
+		cp -f "$KERNEL_SRC_DIR/config-6.1-full" "$out_k/.config"
+	else
+		cp -f "$KERNEL_SRC_DIR/6.1/arch/arm64/configs/mushipad_pro_linux_defconfig" "$out_k/.config"
+	fi
 	make -C "$KERNEL_DIR" O="$out_k" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 	make -C "$KERNEL_DIR" O="$out_k" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
 		-j"$JOBS" Image rockchip/rk3399-mushipad-pro.dtb
+	make -C "$KERNEL_DIR" O="$out_k" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" modules_prepare
+	make -C "$KERNEL_DIR" O="$out_k" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
+		-j"$JOBS" M=drivers/net/wireless/rockchip_wlan/rkwifi/bcmdhd modules
+	make -C "$KERNEL_DIR" O="$out_k" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
+		-j"$JOBS" M=drivers/gpu/drm modules
+	local mods="$out_k/modules-stage"
+	mkdir -p "$mods/drivers/net/wireless/rockchip_wlan/rkwifi/bcmdhd" \
+		"$mods/drivers/input/touchscreen/hxchipset" \
+		"$mods/drivers/gpu/drm/panfrost" \
+		"$mods/drivers/gpu/drm/scheduler"
+	cp -f "$out_k/drivers/net/wireless/rockchip_wlan/rkwifi/bcmdhd/bcmdhd.ko" \
+		"$mods/drivers/net/wireless/rockchip_wlan/rkwifi/bcmdhd/"
+	if [ -f "$out_k/drivers/input/touchscreen/hxchipset/himax_mmi.ko" ]; then
+		cp -f "$out_k/drivers/input/touchscreen/hxchipset/himax_mmi.ko" \
+			"$mods/drivers/input/touchscreen/hxchipset/"
+	fi
+	cp -f "$out_k/drivers/gpu/drm/panfrost/panfrost.ko" \
+		"$mods/drivers/gpu/drm/panfrost/"
+	cp -f "$out_k/drivers/gpu/drm/scheduler/gpu-sched.ko" \
+		"$mods/drivers/gpu/drm/scheduler/"
+	cp -f "$out_k/drivers/gpu/drm/drm_shmem_helper.ko" \
+		"$mods/drivers/gpu/drm/"
 	cp -f "$out_k/arch/arm64/boot/Image" "$ARTIFACTS/Image-6.1-full"
 	cp -f "$out_k/arch/arm64/boot/dts/rockchip/rk3399-mushipad-pro.dtb" "$ARTIFACTS/rk3399-mushipad-pro.dtb"
 	cp -f "$out_k/.config" "$ARTIFACTS/config-6.1-full"
 	cp -f "$ARTIFACTS/rk3399-mushipad-pro.dtb" "$BOOT/resource_root/rk-kernel.dtb"
 	KERNEL_IMAGE="$ARTIFACTS/Image-6.1-full"
 	KERNEL_DTB="$ARTIFACTS/rk3399-mushipad-pro.dtb"
-	log "kernel artifacts updated in $ARTIFACTS"
+	log "kernel artifacts updated in $ARTIFACTS; module stage in $mods"
 }
 
 do_kernel() {
@@ -338,7 +365,8 @@ case "$cmd" in
 	bootimg) do_bootimg ;;
 	bootimg-bringup) do_bootimg_bringup ;;
 	rootfs-gnome)
-		"$DEBIAN/build-rootfs-gnome.sh"
+		MODULES_TREE="${MODULES_TREE:-$OUT/kernel-build/modules-stage}" \
+			"$DEBIAN/build-rootfs-gnome.sh"
 		;;
 	rootfs-ext4) do_rootfs_ext4 ;;
 	rootfs-tar) do_rootfs_tar ;;

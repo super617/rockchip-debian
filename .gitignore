@@ -3,6 +3,7 @@
 /build-mushipad/
 /kernel/
 /kernel-*/
+/prebuilts/
 __pycache__/
 *.o
 *.a
