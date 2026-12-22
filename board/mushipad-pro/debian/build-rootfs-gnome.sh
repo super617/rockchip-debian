@@ -82,10 +82,6 @@ if [ "${SKIP_APT:-0}" != "1" ]; then
 	run rm -f "$ROOTFS/usr/sbin/policy-rc.d"
 fi
 
-# Custom config, userspace helpers, firmware and kernel modules.
-log "applying MushiPad overlay"
-run cp -a --remove-destination "$DEBIAN/overlay/." "$ROOTFS/"
-
 # Compiled modules are gitignored; stage them from a built kernel tree.
 MODULES_TREE="${MODULES_TREE:-${KERNEL_DIR:-}}"
 install_extra_modules() {
@@ -124,6 +120,10 @@ if ! run chroot "$ROOTFS" getent passwd 1000 >/dev/null 2>&1; then
 		--create-home --shell /bin/bash --comment Mushi mushi
 	printf 'mushi:mushi\n' | run chroot "$ROOTFS" chpasswd
 fi
+
+# Custom config, userspace helpers, firmware and kernel modules.
+log "applying MushiPad overlay"
+run cp -a --remove-destination "$DEBIAN/overlay/." "$ROOTFS/"
 
 # Trim docs/help/man, non-en/zh locales and apt caches so the image fits p11 (2.5 GiB).
 if [ "${KEEP_DOCS:-0}" != "1" ]; then
