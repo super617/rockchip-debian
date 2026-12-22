@@ -112,11 +112,8 @@ do_kernel_build() {
 	[ -d "$KERNEL_DIR" ] || die "KERNEL_DIR not found: $KERNEL_DIR"
 	local out_k="$OUT/kernel-build"
 	mkdir -p "$out_k" "$ARTIFACTS" "$BOOT/resource_root"
-	if [ ! -f "$KERNEL_DIR/drivers/input/touchscreen/hxchipset/himax_ic_HX83102.c" ] || \
-	   [ ! -f "$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3399-mushipad-pro.dts" ]; then
-		log "MushiPad kernel overlay missing in $KERNEL_DIR; installing from board snapshot"
-		do_install_dts
-	fi
+	log "installing MushiPad 6.1 overlay into $KERNEL_DIR"
+	do_install_dts
 	log "kernel build: KERNEL_DIR=$KERNEL_DIR CROSS_COMPILE=$CROSS_COMPILE"
 	if [ -f "$KERNEL_SRC_DIR/config-6.1-full" ]; then
 		cp -f "$KERNEL_SRC_DIR/config-6.1-full" "$out_k/.config"
