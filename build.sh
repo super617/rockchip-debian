@@ -173,6 +173,7 @@ pack_cpio() {
 	[ -d "$dir" ] || die "initramfs dir not found: $dir"
 	[ -f "$dir/init" ] || die "init missing in $dir"
 	[ -f "$dir/bin/busybox" ] || die "busybox missing in $dir/bin"
+	mkdir -p "$dir/dev" "$dir/etc" "$dir/proc" "$dir/sys" "$dir/tmp"
 	chmod 0755 "$dir/init" "$dir/bin/busybox" 2>/dev/null || true
 	tmp_raw="$out.cpio.tmp"
 	tmp_gz="$out.gz.tmp"
